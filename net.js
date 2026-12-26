@@ -7,6 +7,7 @@ const BROKERS = (LOCAL && new URLSearchParams(location.search).get('broker')?.sp
   'wss://broker.hivemq.com:8884/mqtt',
   'wss://test.mosquitto.org:8081/mqtt',
   'wss://mqtt.eclipseprojects.io:443/mqtt',
+  'wss://public:public@public.cloud.shiftr.io:443/mqtt', // cont public, cu parola publică a serviciului
 ];
 
 const LS = {
