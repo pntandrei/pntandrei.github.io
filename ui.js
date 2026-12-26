@@ -63,7 +63,7 @@ function vLobby() {
   const roles = [N(c.killers, 'killer', 'killeri'), c.police && N(c.police, 'polițist', 'polițiști'), c.doctors && N(c.doctors, 'medic', 'medici'), st.citizens > 0 && N(st.citizens, 'cetățean', 'cetățeni')].filter(Boolean).join(', ');
   return `<div class="room"><div class="qr">${qrFor(ses.code)}</div><div>Cod<b>${ses.code}</b><span class="hint">Scanați cu camera sau deschideți linkul.</span></div></div>
   ${btn('share', 'Trimite linkul', 'wide')}${list}
-  ${btn('start', 'Împarte rolurile', 'main', st.err ? 'disabled' : '')}${st.err ? `<p class="err">${st.err}</p>` : `<p>${roles}. ${c.nar === 'host' ? 'Tu ești povestitorul.' : luck}</p>`}
+  ${btn('start', 'Împarte rolurile', 'main', st.err ? 'disabled' : '')}${st.err ? `<p class="err">${st.err}</p>` : `<p>${roles}. ${c.nar === 'host' ? 'Tu ești povestitorul.' : luck}</p>${suggested(st.active) > c.killers ? `<p class="hint">Sunteți mulți. Dacă vreți ${suggested(st.active)} killeri, apasă „Schimbă rolurile”.</p>` : ''}`}
   ${btn('setup', setOpen ? 'Ascunde setările' : 'Schimbă rolurile', 'ghost', `aria-expanded="${setOpen}"`)}${setOpen ? `${step('killers', 'Killeri', 'Elimină câte un jucător noaptea')}${step('police', 'Polițiști', 'Verifică identitatea jucătorilor')}${step('doctors', 'Medici', 'Salvează un jucător pe noapte')}
   <h2>Povestitor</h2><div class="seg">${seg('random', 'La sorți')}${seg('host', 'Eu')}</div>` : ''}`;
 }
@@ -91,7 +91,7 @@ function vNarrator() {
     setHead('Povestitor', 'night'); const w = S.pl.filter(p => !p.ok && p.id !== me.id).map(p => esc(p.n));
     return `<p class="narbar"><span aria-hidden="true">📖</span><span><b>Tu ești povestitorul.</b> Citești cu voce tare și conduci jocul.</span></p>${taleCard('roles', S.gid, '')}<p>${w.length ? `Încă nu și-au văzut rolul: <b>${w.join(', ')}</b>.` : 'Toți și-au văzut rolul.'}</p>${all}${peek}${btn('gGo', 'Începe noaptea', 'main', 'data-d="1"')}${isHost() ? bar() : ''}`;
   }
-  return guide(gd, gdCfg(), who) + guideNext(gd, gdCfg(), false) + (gd.o ? '' : all + peek) + bar();
+  return guide(gd, gdCfg(), who, S.pl.filter(p => R.all[p.id] === 'killer').map(p => `<b>${esc(p.n)}</b>`).join(' sau ')) + guideNext(gd, gdCfg(), false) + (gd.o ? '' : all + peek) + bar();
 }
 const bar = () => `<hr>${btn('again', 'Joc nou, alte roluri', gd?.o && S.nar === me.id ? 'main' : 'wide')}${isHost() ? btn('toroom', 'Înapoi în cameră', 'ghost') + vPending() : ''}`;
 function vPending() {
@@ -141,7 +141,7 @@ const act = {
   quit: el => confirm(isHost() ? 'Închizi camera pentru toată lumea?' : 'Ieși din cameră?') && busy(el, quit),
   async share() { const url = linkFor(ses.code), t = `Intră la Mafia, camera ${ses.code}:`; if (navigator.share) { try { await navigator.share({ title: 'Mafia', text: t, url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); const b = $('[data-a=share]'); if (b) b.textContent = 'Link copiat'; } catch { prompt('Copiază linkul:', url); } },
   setup() { setOpen = !setOpen; render(); }, start: () => { startGame(); scrollTo(0, 0); },
-  cfg(el) { const k = el.dataset.k, c = H.cfg; c[k] = Math.max(k === 'killers' ? 1 : 0, Math.min(10, c[k] + +el.dataset.d)); if (k === 'killers') c.touched = true; commit(); },
+  cfg(el) { const k = el.dataset.k, c = H.cfg; c[k] = Math.max(k === 'killers' ? 1 : 0, Math.min(10, c[k] + +el.dataset.d)); commit(); },
   nar(el) { H.cfg.nar = el.dataset.v; commit(); },
   kick(el) { const p = hp(el.dataset.id); if (p && confirm(`Scoți din cameră: ${p.name}?`)) { kickOut(p.id); commit(); } },
   move(el) { moveSeat(el.dataset.id, el.dataset.n); commit(); },
@@ -163,7 +163,7 @@ const act = {
     if (k === 'night') { Sound.play('night'); if (!Sound.yt) Sound.start(); } else if (k === 'dawn') { Sound.stop(); Sound.play('dawn'); } else if (k === 'verdict') Sound.play('gavel'); else if (k !== 'vote') Sound.play(k === 'killer' ? 'kill' : k);
   },
   gEnd(el) { const g = solo || gd; g.o = el.dataset.v; if (!solo) LS.set('guide', gd); render(); scrollTo(0, 0); Sound.stop(); if (solo || $('#auto').checked) Sound.play(g.o); },
-  mask: () => Sound.mask(),
+  mask: () => Sound.mask(), hush: () => Sound.all(),
   sBack() { Sound.all(); solo.step = 'setup'; render(); }, sExit() { Sound.all(); solo = null; render(); },
 };
 document.addEventListener('click', e => {

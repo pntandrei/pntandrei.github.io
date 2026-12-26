@@ -5,8 +5,8 @@ const ROLES = {
   narrator: { t: 'Povestitor', i: '📖', d: 'Ești moderatorul jocului. Conduci etapele de zi și noapte.' },
   killer: { t: 'Killer', i: '🔪', d: 'Elimini câte un jucător pe timp de noapte fără să fii prins ziua.' },
   police: { t: 'Polițist', i: '🚓', d: 'Noaptea arăți spre cineva, iar povestitorul îți face semn dacă este Killer.' },
-  doctor: { t: 'Medic', i: '⚕️', d: 'Noaptea salvezi o persoană de atacul Killerilor. Te poți salva și pe tine.' },
-  citizen: { t: 'Cetățean', i: '🧑', d: 'Fii atent la detalii și votează Killerii pe timp de zi.' },
+  doctor: { t: 'Medic', i: '⚕️', d: 'Noaptea salvezi o persoană de la moarte. Te poți salva și pe tine.' },
+  citizen: { t: 'Cetățean', i: '🧑', d: 'Fii atent la detalii și ajută orașul să afle cine e Killer.' },
 };
 let me, ses, H = null, S = null, R = null, room = null, out = null, note = '';
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -20,13 +20,13 @@ const isCtrl = () => !!S && (S.host === me.id || S.nar === me.id);
 const hp = id => H.players.find(p => p.id === id);
 const suggested = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4;
 function newHost(code) {
-  return { v: 0, code, gid: 1, phase: 'lobby', cfg: { killers: 1, police: 1, doctors: 1, nar: 'random', nv: 3, touched: false },
+  return { v: 0, code, gid: 1, phase: 'lobby', cfg: { killers: 1, police: 1, doctors: 1, nar: 'random', nv: 4 },
     players: [{ id: me.id, name: me.name, dev: me.dev, pub: me.pub, jc: 0 }], pend: [], kick: {}, q: {}, cq: {} };
 }
 function upgrade() { // camerele făcute când se alegea și se vota pe telefon
-  const c = H.cfg; if (c.nv === 3) return;
-  H.cfg = { killers: c.killers, police: c.police, doctors: c.doctors, touched: c.touched, nar: c.nar === 'host' ? 'host' : 'random', nv: 3 };
-  toLobby();
+  const c = H.cfg, old = c.nv; if (old === 4) return; // de la 3 la 4 camera și jocul început rămân neatinse
+  H.cfg = { killers: c.touched ? c.killers : 1, police: c.police, doctors: c.doctors, nar: c.nar === 'host' ? 'host' : 'random', nv: 4 };
+  if (old !== 3) toLobby();
 }
 function cfgState() {
   const c = H.cfg, active = H.players.length - 1, citizens = active - c.killers - c.police - c.doctors;
@@ -47,9 +47,8 @@ function startGame() { // telefoanele doar împart rolurile; restul se joacă cu
 }
 function toLobby() {
   H.players = H.players.filter(p => !p.gone).concat(H.pend.map(p => ({ ...p })));
-  H.players.forEach(p => { p.done = false; delete p.role; }); H.pend = []; H.phase = 'lobby'; H.gid++; tune();
+  H.players.forEach(p => { p.done = false; delete p.role; }); H.pend = []; H.phase = 'lobby'; H.gid++;
 }
-function tune() { if (!H.cfg.touched) H.cfg.killers = suggested(H.players.length - 1); }
 function uniq(name, id) {
   const used = new Set(H.players.filter(p => p.id !== id).map(p => p.name.toLowerCase())); let n = name, i = 2;
   while (used.has(n.toLowerCase())) n = `${name} ${i++}`; return n;
@@ -59,7 +58,7 @@ function command(p, c) { // povestitorul poate cere și el un joc nou
   if (!c || c.k !== keyOf(H) || H.cq[p.id] === c.i || !(p.id === me.id || p.role === 'narrator')) return;
   H.cq[p.id] = c.i; if (c.c === 'again') { toLobby(); startGame(); }
 }
-function kickOut(id) { const p = hp(id) || H.pend.find(x => x.id === id); if (!p) return; H.kick[id] = p.jc; H.players = H.players.filter(x => x !== p); H.pend = H.pend.filter(x => x !== p); Net.drop('r/' + id); delete sentR[id]; tune(); }
+function kickOut(id) { const p = hp(id) || H.pend.find(x => x.id === id); if (!p) return; H.kick[id] = p.jc; H.players = H.players.filter(x => x !== p); H.pend = H.pend.filter(x => x !== p); Net.drop('r/' + id); delete sentR[id]; }
 function moveSeat(oldId, newId) { // același jucător, alt telefon
   const p = hp(oldId), n = H.pend.find(x => x.id === newId); if (!p || !n || oldId === me.id) return;
   H.kick[oldId] = p.jc; Net.drop('r/' + oldId); delete sentR[oldId];
@@ -68,11 +67,11 @@ function moveSeat(oldId, newId) { // același jucător, alt telefon
 function fromPlayer(id, m, x) {
   if ((H.kick[id] ?? -1) >= m.jc) return;
   let p = hp(id); const inLobby = H.phase === 'lobby';
-  if (m.left) { if (p && inLobby) { H.players = H.players.filter(y => y !== p); tune(); } else if (p) p.gone = true; H.pend = H.pend.filter(y => y.id !== id); return; }
+  if (m.left) { if (p && inLobby) { H.players = H.players.filter(y => y !== p); } else if (p) p.gone = true; H.pend = H.pend.filter(y => y.id !== id); return; }
   const info = { id, name: String(m.n || 'Fără nume').slice(0, 16), dev: String(m.dev || '').slice(0, 12), pub: m.pub, jc: m.jc };
   if (!p) {
     if (H.players.length + H.pend.length >= 30) return;
-    if (inLobby) { info.name = uniq(info.name, id); H.players.push(info); tune(); }
+    if (inLobby) { info.name = uniq(info.name, id); H.players.push(info); }
     else { H.pend = H.pend.filter(y => y.id !== id); H.pend.push(info); }
     return;
   }
@@ -90,8 +89,9 @@ async function hostMsg(topic, payload) {
   H.q[id] = m.q; fromPlayer(id, m, x); commit();
 }
 function pubState() {
+  const dealt = (r, n) => H.phase === 'roles' ? H.players.filter(p => p.role === r).length : n; // în joc, câți sunt de fapt
   return { gid: H.gid, phase: H.phase, round: 0, host: me.id, hp: me.pub, nar: H.players.find(p => p.role === 'narrator')?.id ?? null,
-    cfg: { k: H.cfg.killers, p: H.cfg.police, d: H.cfg.doctors, nar: H.cfg.nar },
+    cfg: { k: dealt('killer', H.cfg.killers), p: dealt('police', H.cfg.police), d: dealt('doctor', H.cfg.doctors), nar: H.cfg.nar },
     pl: H.players.map(p => ({ id: p.id, n: p.name, d: p.dev, a: true, ok: !!p.done })),
     pend: H.pend.map(p => p.id), kick: H.kick, q: H.q };
 }

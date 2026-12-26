@@ -55,7 +55,7 @@ function taleCard(kind, seed, name, then = '') {
 // Ghidul povestitorului, pas cu pas. Nu cere nicio alegere: doar ce citește și ce urmează.
 // g = { k: pasul, r: runda, o: finalul }, c = câți sunt din fiecare rol, who(rol) = numele lor, dacă le știm
 const guideSteps = c => ['night', 'killer', c.police && 'police', c.doctors && 'doctor', 'dawn', 'vote', 'verdict'].filter(Boolean);
-function guide(g, c, who = () => '') {
+function guide(g, c, who = () => '', killers = '') {
   const k = guideSteps(c)[g.k], r = g.r, one = (n, a, b) => n === 1 ? a : b, day = ['dawn', 'vote', 'verdict'].includes(k);
   setHead((k === 'vote' ? 'Votul ' : k === 'verdict' ? 'Verdictul ' : day ? 'Ziua ' : 'Noaptea ') + r, day ? 'day' : 'night');
   if (g.o) return taleCard(g.o, 0, '');
@@ -65,11 +65,11 @@ function guide(g, c, who = () => '') {
   switch (k) {
     case 'night': return taleCard('night', r, '', 'Toată lumea închide ochii.');
     case 'killer': return say(one(c.killers, 'Killerul deschide ochii. Arată, fără niciun sunet, pe cine elimină în noaptea asta.', 'Killerii deschid ochii și se recunosc între ei. Arată împreună, fără niciun sunet, pe cine elimină.'), one(c.killers, 'Ține minte pe cine a arătat. Apoi spune: „Killerul închide ochii.”', 'Ține minte pe cine au arătat. Apoi spune: „Killerii închid ochii.”'), who('killer'));
-    case 'police': return say(one(c.police, 'Polițistul deschide ochii și arată spre cineva pe care îl bănuiește.', 'Polițiștii deschid ochii și arată spre cineva pe care îl bănuiesc.'), `Dă din cap dacă este Killer. Apoi spune: „${one(c.police, 'Polițistul închide', 'Polițiștii închid')} ochii.”${gone}`, who('police') + who('killer'));
+    case 'police': return say(one(c.police, 'Polițistul deschide ochii și arată spre cineva pe care îl bănuiește.', 'Polițiștii deschid ochii și arată spre cineva pe care îl bănuiesc.'), `Dă din cap ${killers ? 'doar dacă arată spre ' + killers : 'dacă este Killer'}. Apoi spune: „${one(c.police, 'Polițistul închide', 'Polițiștii închid')} ochii.”${gone}`, who('police'));
     case 'doctor': return say(one(c.doctors, 'Medicul deschide ochii și arată pe cine salvează în noaptea asta.', 'Medicii deschid ochii și arată pe cine salvează în noaptea asta.'), `Ține minte alegerea. Apoi spune: „${one(c.doctors, 'Medicul închide', 'Medicii închid')} ochii.”${gone}`, who('doctor'));
     case 'dawn': return `<p class="lead">Toată lumea deschide ochii. Citește ce se potrivește.</p>${either('Dacă a murit cineva', 'dead', 'Dacă nu a murit nimeni', c.doctors ? 'saved' : 'quiet', TALES.day[0])}`;
     case 'vote': return taleCard('vote', r, '', 'Numără până la trei. Toți arată cu degetul în același timp.');
-    case 'verdict': return `${either('Dacă iese cineva', 'out', 'Dacă nu iese nimeni', 'none')}<h2>S-a terminat jocul?</h2><p class="hint">Orașul câștigă când au ieșit toți killerii. Mafia câștigă când killerii sunt cel puțin la fel de mulți ca restul.</p><div class="two">${btn('gEnd', 'A câștigat orașul', '', 'data-v="city"')}${btn('gEnd', 'A câștigat mafia', '', 'data-v="mafia"')}</div>`;
+    case 'verdict': return `${either('Dacă iese cineva', 'out', 'Dacă nu iese nimeni', 'none')}<h2>S-a terminat jocul?</h2><p class="hint">${one(c.killers, 'Orașul câștigă când iese killerul. Mafia câștigă când killerul rămâne cu o singură persoană.', 'Orașul câștigă când au ieșit toți killerii. Mafia câștigă când killerii sunt cel puțin la fel de mulți ca restul.')}</p><div class="two">${btn('gEnd', 'A câștigat orașul', '', 'data-v="city"')}${btn('gEnd', 'A câștigat mafia', '', 'data-v="mafia"')}</div>`;
   }
 }
 const guideNext = (g, c, first) => g.o ? btn('gGo', 'Înapoi, nu s-a terminat', 'ghost', 'data-d="-1"') : btn('gGo', guideSteps(c)[g.k] === 'verdict' ? 'Începe noaptea ' + (g.r + 1) : 'Mai departe', 'main', 'data-d="1"') + (first ? '' : btn('gGo', 'Pasul dinainte', 'ghost', 'data-d="-1"'));

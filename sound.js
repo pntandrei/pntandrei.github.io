@@ -8,10 +8,11 @@ const Phone = {
   pool: [], at: 0, spare: [],
   unlock() {
     if (this.pool.length) return;
-    const make = () => { const a = new Audio(); a.setAttribute('playsinline', ''); a.src = QUIET; a.load(); a.play().catch(() => {}); return a; };
+    const make = () => { const a = new Audio(); a.setAttribute('playsinline', ''); a.src = QUIET; for (const e of ['playing', 'pause', 'ended']) a.addEventListener(e, () => Sound.stopBtn()); a.load(); a.play().catch(() => {}); return a; };
     this.pool = Array.from({ length: 5 }, make); this.spare = Array.from({ length: 4 }, make);
   },
-  play(n) { this.unlock(); const a = this.pool[this.at++ % this.pool.length]; a.src = `sounds/${n}.mp3`; a.play().catch(e => Sound.fail(e)); },
+  play(n) { this.unlock(); const a = this.pool[this.at++ % this.pool.length]; a.src = `sounds/${n}.mp3`; a.play().catch(e => Sound.fail(e)); Sound.stopBtn(); },
+  on() { return this.pool.some(a => !a.paused && !a.ended && !a.src.startsWith('data:')); },
   loop(n, sec, slot) { // două playere care se schimbă între ele, suprapuse o secundă
     this.unlock(); const els = this.spare.slice(slot, slot + 2), st = { on: true };
     const go = k => {
@@ -25,11 +26,12 @@ const Phone = {
 };
 
 const Sound = {
-  ctx: null, loop: null, cover: null, yt: null, buf: {}, later: [],
+  ctx: null, loop: null, cover: null, yt: null, buf: {}, later: [], live: new Set(), cut: 0,
+  stopBtn() { const on = !!(this.loop || this.cover || this.yt || this.live.size || Phone.on()); document.getElementById('hush').hidden = !on; document.body.classList.toggle('loud', on); },
   fail(e) { // spune pe ecran de ce nu se aude
     if (e?.name === 'AbortError') return;
     let t = document.getElementById('snderr');
-    if (!t) { t = document.createElement('p'); t.id = 'snderr'; t.setAttribute('role', 'alert'); t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;margin:0;padding:14px;border-radius:12px;background:#2b1710;color:#fff;font-weight:600;z-index:9'; document.body.append(t); }
+    if (!t) { t = document.createElement('p'); t.id = 'snderr'; t.setAttribute('role', 'alert'); t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:88px;margin:0;padding:14px;border-radius:12px;background:#2b1710;color:#fff;font-weight:600;z-index:9'; document.body.append(t); }
     t.textContent = e?.name === 'NotAllowedError' ? 'Telefonul a oprit sunetul. Atinge ecranul și încearcă din nou.' : `Sunetul nu a pornit (${e?.name || 'eroare'}). Încearcă din nou.`;
     clearTimeout(this.ft); this.ft = setTimeout(() => t.remove(), 5000);
   },
@@ -49,9 +51,10 @@ const Sound = {
   async play(n, delay = 0) {
     if (delay) { this.later.push(setTimeout(() => this.play(n), delay)); return; }
     if (IOS) return Phone.play(n);
-    const c = this.ac();
+    const c = this.ac(), cut = this.cut;
     try {
-      const b = await this.load(n), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
+      const b = await this.load(n); if (cut !== this.cut) return; // s-a apăsat stop între timp
+      const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = () => { this.live.delete(s); this.stopBtn(); }; s.start(); this.live.add(s); this.stopBtn();
       if (this.loop) { const g = this.loop.gain.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.3, t, 0.1); g.setTargetAtTime(1, t + b.duration * 0.8, 0.8); } // suspansul se dă la o parte
     } catch (e) { this.fail(e); }
   },
@@ -92,8 +95,11 @@ const Sound = {
     const box = document.getElementById('ytbox'); box.replaceChildren(f); box.hidden = false; this.paint();
   },
   stopYt() { this.yt = null; const b = document.getElementById('ytbox'); b.replaceChildren(); b.hidden = true; this.paint(); },
-  all() { this.stop(); this.stopYt(); if (this.cover) this.mask(); },
+  all() { // oprește tot, pe loc
+    this.cut++; for (const s of this.live) try { s.stop(); } catch {} this.live.clear(); for (const a of Phone.pool) if (!a.src.startsWith('data:')) a.pause();
+    this.stop(); this.stopYt(); if (this.cover) this.mask(); this.stopBtn(); },
   paint() {
+    this.stopBtn();
     const k = document.getElementById('maskbtn'); k.classList.toggle('on', !!this.cover); k.textContent = this.cover ? 'Oprește murmurul' : 'Acoperă vocile';
     const s = document.getElementById('synth'); s.classList.toggle('on', !!this.loop); s.textContent = this.loop ? 'Oprește suspansul' : 'Pornește suspansul';
     for (const n of [1, 2]) document.getElementById('yt' + n).classList.toggle('on', this.yt === n);
