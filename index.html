@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315121d'/%3E%3Cpath d='M6 16 16 7l10 9v10H6z' fill='%23463a63'/%3E%3Crect x='12' y='16' width='8' height='7' fill='%23ffcf5c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Limelight&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-sky="night">
 <header class="sky">
@@ -51,18 +51,19 @@
 <dialog id="rules">
   <h2>Cum se joacă</h2>
   <p><b>Scopul.</b> Orașul trebuie să-i descopere pe killeri. Killerii câștigă când rămân cel puțin la fel de mulți ca restul.</p>
-  <p><b>Noaptea</b> toți aleg câte un nume pe telefon, ca să nu se vadă cine are rol special. Killerii aleg victima, medicul pe cine salvează, polițistul pe cine verifică. Alegerea cetățenilor nu are efect.</p>
-  <p><b>Ziua</b> aflați ce s-a întâmplat, discutați, apoi votați pe telefon. Cine are cele mai multe voturi iese. La egalitate nu iese nimeni.</p>
+  <p><b>La început</b> telefoanele trag la sorți povestitorul și îi dau fiecăruia rolul, în secret. De aici jucați cu voce tare: nu alegeți și nu votați nimic pe telefon.</p>
+  <p><b>Noaptea</b> toți închid ochii. Povestitorul îi cheamă pe rând pe killeri, polițiști și medici, iar ei arată cu degetul.</p>
+  <p><b>Ziua</b> povestitorul spune ce s-a întâmplat. Discutați, apoi votați cu voce tare. La egalitate nu iese nimeni.</p>
   <p><b>Dacă închizi pagina</b> sau se blochează telefonul, deschide din nou linkul: telefonul te ține minte, cu tot cu rol.</p>
-  <p><b>Gazda</b> trece jocul mai departe, deci e bine să țină pagina deschisă.</p>
+  <p><b>Gazda</b> ține pagina deschisă până își vede fiecare rolul.</p>
   <button class="main" data-a="closeRules">Am înțeles</button>
 </dialog>
 <script src="vendor/mqtt.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js"></script>
-<script src="sound.js"></script>
-<script src="game.js"></script>
-<script src="story.js"></script>
-<script src="ui.js"></script>
+<script src="net.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="story.js?v=4"></script>
+<script src="ui.js?v=4"></script>
 </body>
 </html>

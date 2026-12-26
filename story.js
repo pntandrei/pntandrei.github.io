@@ -52,37 +52,27 @@ function taleCard(kind, seed, name, then = '') {
   const l = TALES[kind], t = l[(seed + taleOff) % l.length].replace('{n}', name ? `<b>${esc(name)}</b>` : '<b>(spune numele)</b>');
   return `<section class="tale"><h2>Povestește</h2><p>${t}</p>${then ? `<p class="then">${then}</p>` : ''}${l.length > 1 ? btn('tale', 'Altă variantă', 'ghost') : ''}</section>`;
 }
-// în camera cu mai multe telefoane: doar ce știe deja toată lumea, deci se poate citi liniștit
-function tale() {
-  if (me.id !== (S.nar || S.host)) return '';
-  const seed = S.gid * 2 + S.round, n = S.news, name = n?.dead && nameOf(n.dead), card = (k, then) => taleCard(k, seed, name, then);
-  const role = n?.dead && S.pl.find(p => p.id === n.dead)?.r, was = role ? `Și acum se află adevărul: era <b>${ROLES[role].t}</b>.` : '';
-  const news = () => n.k === 'dawn' ? (n.dead ? 'dead' : n.saved ? 'saved' : 'quiet') : n.dead ? 'out' : 'none';
-  switch (S.phase) {
-    case 'roles': return card('roles');
-    case 'night': return card('night', 'Luați telefoanele aproape de voi și alegeți în liniște câte un nume. Toată lumea alege, ca să nu se dea nimeni de gol.');
-    case 'day': return card(news(), `${was ? was + ' ' : ''}${TALES.day[0]}`);
-    case 'vote': return taleCard('vote', seed, '', 'Votați pe telefon.');
-    case 'verdict': return card(news(), was);
-    case 'end': return taleCard(S.winner, 0, '', was && `Povestea se încheie cu ${esc(name)}. ${was}`);
+// Ghidul povestitorului, pas cu pas. Nu cere nicio alegere: doar ce citește și ce urmează.
+// g = { k: pasul, r: runda, o: finalul }, c = câți sunt din fiecare rol, who(rol) = numele lor, dacă le știm
+const guideSteps = c => ['night', 'killer', c.police && 'police', c.doctors && 'doctor', 'dawn', 'vote', 'verdict'].filter(Boolean);
+function guide(g, c, who = () => '') {
+  const k = guideSteps(c)[g.k], r = g.r, one = (n, a, b) => n === 1 ? a : b, day = ['dawn', 'vote', 'verdict'].includes(k);
+  setHead((k === 'vote' ? 'Votul ' : k === 'verdict' ? 'Verdictul ' : day ? 'Ziua ' : 'Noaptea ') + r, day ? 'day' : 'night');
+  if (g.o) return taleCard(g.o, 0, '');
+  const say = (t, then, names = '') => `${names}<section class="tale"><h2>Povestește</h2><p>${t}</p><p class="then">${then}</p></section>`;
+  const gone = r > 1 ? ' Dacă a ieșit din joc, spune textul oricum, ca să nu se afle.' : '';
+  const either = (a, ka, b, kb, then) => { const p = x => { const l = TALES[x]; return l[(r + taleOff) % l.length].replace('{n}', '<b>(spune numele)</b>'); }; return `<section class="tale"><h2>${a}</h2><p>${p(ka)}</p></section><section class="tale"><h2>${b}</h2><p>${p(kb)}</p></section>${then ? `<p>${then}</p>` : ''}${btn('tale', 'Altă variantă', 'ghost')}`; };
+  switch (k) {
+    case 'night': return taleCard('night', r, '', 'Toată lumea închide ochii.');
+    case 'killer': return say(one(c.killers, 'Killerul deschide ochii. Arată, fără niciun sunet, pe cine elimină în noaptea asta.', 'Killerii deschid ochii și se recunosc între ei. Arată împreună, fără niciun sunet, pe cine elimină.'), one(c.killers, 'Ține minte pe cine a arătat. Apoi spune: „Killerul închide ochii.”', 'Ține minte pe cine au arătat. Apoi spune: „Killerii închid ochii.”'), who('killer'));
+    case 'police': return say(one(c.police, 'Polițistul deschide ochii și arată spre cineva pe care îl bănuiește.', 'Polițiștii deschid ochii și arată spre cineva pe care îl bănuiesc.'), `Dă din cap dacă este Killer. Apoi spune: „${one(c.police, 'Polițistul închide', 'Polițiștii închid')} ochii.”${gone}`, who('police') + who('killer'));
+    case 'doctor': return say(one(c.doctors, 'Medicul deschide ochii și arată pe cine salvează în noaptea asta.', 'Medicii deschid ochii și arată pe cine salvează în noaptea asta.'), `Ține minte alegerea. Apoi spune: „${one(c.doctors, 'Medicul închide', 'Medicii închid')} ochii.”${gone}`, who('doctor'));
+    case 'dawn': return `<p class="lead">Toată lumea deschide ochii. Citește ce se potrivește.</p>${either('Dacă a murit cineva', 'dead', 'Dacă nu a murit nimeni', c.doctors ? 'saved' : 'quiet', TALES.day[0])}`;
+    case 'vote': return taleCard('vote', r, '', 'Numără până la trei. Toți arată cu degetul în același timp.');
+    case 'verdict': return `${either('Dacă iese cineva', 'out', 'Dacă nu iese nimeni', 'none')}<h2>S-a terminat jocul?</h2><p class="hint">Orașul câștigă când au ieșit toți killerii. Mafia câștigă când killerii sunt cel puțin la fel de mulți ca restul.</p><div class="two">${btn('gEnd', 'A câștigat orașul', '', 'data-v="city"')}${btn('gEnd', 'A câștigat mafia', '', 'data-v="mafia"')}</div>`;
   }
-  return '';
 }
-// pe un singur telefon: ghid pas cu pas pentru povestitor
-const soloSteps = c => ['night', 'killer', c.police && 'police', c.doctors && 'doctor', 'dawn', 'vote', 'verdict'].filter(Boolean);
-function soloStory() {
-  const c = solo.c, st = soloSteps(c), k = st[solo.k], r = solo.r, one = (n, a, b) => n === 1 ? a : b;
-  const say = (t, then) => `<section class="tale"><h2>Povestește</h2><p>${t}</p><p class="then">${then}</p></section>`;
-  setHead(['dawn', 'vote', 'verdict'].includes(k) ? (k === 'vote' ? 'Votul ' : k === 'verdict' ? 'Verdictul ' : 'Ziua ') + r : 'Noaptea ' + r, ['dawn', 'vote', 'verdict'].includes(k) ? 'day' : 'night');
-  const pickers = (opts) => `<div class="two">${opts.map(([v, l]) => `<button data-a="sOut" data-v="${v}" aria-pressed="${solo.o === v}">${l}</button>`).join('')}</div>`;
-  let h = '';
-  if (k === 'night') h = taleCard('night', r, '', 'Toată lumea închide ochii.');
-  if (k === 'killer') h = say(one(c.killers, 'Killerul deschide ochii. Alege, fără niciun sunet, pe cine elimină în noaptea asta.', 'Killerii deschid ochii și se recunosc între ei. Aleg împreună, fără niciun sunet, pe cine elimină.'), one(c.killers, 'Ține minte alegerea. Apoi spune: „Killerul închide ochii.”', 'Ține minte alegerea. Apoi spune: „Killerii închid ochii.”'));
-  if (k === 'police') h = say(one(c.police, 'Polițistul deschide ochii și arată spre cineva pe care îl bănuiește.', 'Polițiștii deschid ochii și arată spre cineva pe care îl bănuiesc.'), `Dă din cap dacă este Killer. Apoi spune: „${one(c.police, 'Polițistul închide', 'Polițiștii închid')} ochii.”`);
-  if (k === 'doctor') h = say(one(c.doctors, 'Medicul deschide ochii și arată pe cine salvează în noaptea asta.', 'Medicii deschid ochii și arată pe cine salvează în noaptea asta.'), `Ține minte alegerea. Apoi spune: „${one(c.doctors, 'Medicul închide', 'Medicii închid')} ochii.”`);
-  if (k === 'dawn') h = '<p class="lead">Ce s-a întâmplat noaptea?</p>' + pickers([['dead', 'A murit cineva'], c.doctors ? ['saved', 'A salvat medicul'] : ['quiet', 'Nu a murit nimeni']]) + (solo.o ? taleCard(solo.o, r, '', 'Toată lumea deschide ochii. ' + TALES.day[0]) : '');
-  if (k === 'vote') h = taleCard('vote', r, '', 'Numără până la trei. Toți arată cu degetul în același timp.');
-  if (k === 'verdict') h = '<p class="lead">Ce a hotărât orașul?</p>' + pickers([['out', 'Iese cineva'], ['none', 'Nu iese nimeni']]) + (solo.o ? taleCard(solo.o, r, '', solo.o === 'out' ? 'Persoana eliminată își arată rolul.' : '') : '') + '<p class="hint">S-a terminat jocul?</p>' + pickers([['city', 'A câștigat orașul'], ['mafia', 'A câștigat mafia']]);
-  const over = solo.o === 'city' || solo.o === 'mafia';
-  return h + (over ? '' : btn('sGo', k === 'verdict' ? 'Începe noaptea ' + (r + 1) : 'Mai departe', 'main', 'data-d="1"')) + (solo.k || r > 1 ? btn('sGo', 'Pasul dinainte', 'ghost', 'data-d="-1"') : '') + `<hr>${btn('sBack', 'Joc nou, aceleași setări', over ? 'main' : 'wide')}${btn('sExit', 'Înapoi la început', 'ghost')}`;
+const guideNext = (g, c, first) => g.o ? btn('gGo', 'Înapoi, nu s-a terminat', 'ghost', 'data-d="-1"') : btn('gGo', guideSteps(c)[g.k] === 'verdict' ? 'Începe noaptea ' + (g.r + 1) : 'Mai departe', 'main', 'data-d="1"') + (first ? '' : btn('gGo', 'Pasul dinainte', 'ghost', 'data-d="-1"'));
+function soloStory() { // pe un singur telefon
+  const g = solo; return guide(g, g.c) + guideNext(g, g.c, !g.k && g.r === 1) + `<hr>${btn('sBack', 'Joc nou, aceleași setări', g.o ? 'main' : 'wide')}${btn('sExit', 'Înapoi la început', 'ghost')}`;
 }
