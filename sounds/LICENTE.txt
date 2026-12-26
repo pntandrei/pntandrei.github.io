@@ -1,0 +1,4 @@
+Înregistrările folosite în aceste montaje sunt în domeniul public (CC0 1.0):
+- pachetul „game-sound-effects” 0.2.6: Kenney (kenney.nl), autori de pe OpenGameArt și Freesound (FSD50K)
+- pachetul „@fastmotion/sfx” 0.7.0: SFX Kit by Wyzowl
+Sirena, murmurul care acoperă vocile (montaj), monitorul cardiac, fundalul de suspans, pârțul, trompeta tristă și „ba-dum-tss” sunt generate pentru acest joc.

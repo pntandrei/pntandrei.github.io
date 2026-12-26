@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mafia</title>
+<meta name="description" content="Mafia, fiecare de pe telefonul lui. Intră cu codul camerei.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#15121d">
+<meta property="og:title" content="Mafia: intră în joc">
+<meta property="og:description" content="Deschide linkul, scrie-ți numele și primești rolul pe telefonul tău.">
+<script>if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https:'+location.href.slice(5))</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315121d'/%3E%3Cpath d='M6 16 16 7l10 9v10H6z' fill='%23463a63'/%3E%3Crect x='12' y='16' width='8' height='7' fill='%23ffcf5c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Limelight&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-sky="night">
+<header class="sky">
+  <div class="orb"></div>
+  <svg class="skyline" viewBox="0 0 800 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 120V74h46V52h30V38h26v14h22v30h38V60l22-18 22 18v28h40V44h16V22h10v22h22v40h44V66h54v22h30V50l26-20 26 20v34h40V58h22V36h40v22h18v32h40V64h50V46h20V28h8v18h22v40h34V70h32v50z"/></svg>
+  <div class="bar"><span id="net" hidden></span><button id="help" class="ghost" data-a="help">Reguli</button></div>
+  <h1 id="title">Mafia</h1>
+</header>
+<main id="app"><p class="lead">Se încarcă…</p></main>
+<section id="sound" hidden>
+  <h2>Sunete</h2>
+  <div class="sfx">
+    <button data-a="sfx" data-s="kill"><span>🔪</span>Kill</button>
+    <button data-a="sfx" data-s="police"><span>🚓</span>Polițist</button>
+    <button data-a="sfx" data-s="doctor"><span>⚕️</span>Medic</button>
+    <button data-a="sfx" data-s="night"><span>🐺</span>Noapte</button>
+    <button data-a="sfx" data-s="dawn"><span>🐓</span>Dimineață</button>
+    <button data-a="sfx" data-s="gavel"><span>⚖️</span>Verdict</button>
+  </div>
+  <button class="wide" id="synth" data-a="synth">Pornește suspansul</button>
+  <div class="two"><button id="yt1" data-a="yt" data-n="1" data-v="i-4IhItBtTg">Track YT 1</button><button id="yt2" data-a="yt" data-n="2" data-v="E8Ced6hW45k">Track YT 2</button></div>
+  <div id="ytbox" hidden></div>
+  <label class="check" id="autowrap"><input type="checkbox" id="auto" checked> Sunete automate la noapte și dimineață</label>
+  <p class="hint">Nu se aude? Dă volumul mai tare și scoate telefonul de pe silențios.</p>
+</section>
+<section id="mask" hidden>
+  <h2>Să nu se audă</h2>
+  <button class="wide" id="maskbtn" data-a="mask">Acoperă vocile</button>
+  <p class="hint">Murmur și ploaie, ca să nu se înțeleagă cine șoptește sau cine se mișcă. Porniți pe mai multe telefoane, ca să acopere mai bine.</p>
+</section>
+<section id="fun" hidden>
+  <h2>Sunete amuzante</h2>
+  <div class="sfx fun" id="fungrid"></div>
+</section>
+<dialog id="rules">
+  <h2>Cum se joacă</h2>
+  <p><b>Scopul.</b> Orașul trebuie să-i descopere pe killeri. Killerii câștigă când rămân cel puțin la fel de mulți ca restul.</p>
+  <p><b>Noaptea</b> toți aleg câte un nume pe telefon, ca să nu se vadă cine are rol special. Killerii aleg victima, medicul pe cine salvează, polițistul pe cine verifică. Alegerea cetățenilor nu are efect.</p>
+  <p><b>Ziua</b> aflați ce s-a întâmplat, discutați, apoi votați pe telefon. Cine are cele mai multe voturi iese. La egalitate nu iese nimeni.</p>
+  <p><b>Dacă închizi pagina</b> sau se blochează telefonul, deschide din nou linkul: telefonul te ține minte, cu tot cu rol.</p>
+  <p><b>Gazda</b> trece jocul mai departe, deci e bine să țină pagina deschisă.</p>
+  <button class="main" data-a="closeRules">Am înțeles</button>
+</dialog>
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="net.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script src="story.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
