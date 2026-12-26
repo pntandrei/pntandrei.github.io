@@ -11,6 +11,17 @@ function town() {
 }
 function setHead(title, sky) { $('#title').textContent = title; $('#title').classList.toggle('long', title.length > 13); document.body.dataset.sky = sky; $('meta[name=theme-color]').content = sky === 'day' ? '#f28f4b' : '#15121d'; }
 
+// Versiune nouă? Pagina se reîncarcă singură la începutul unui joc. Camera, rolul și pasul povestitorului rămân.
+const BUILD = +new URL(document.querySelector('script[src*="ui.js"]').src).searchParams.get('v');
+async function update() {
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }), v = r.ok ? +(await r.text()) : 0;
+    if (!(v > BUILD) || sessionStorage.getItem('mafia.upd') === String(v)) return; // o singură încercare pentru fiecare versiune
+    sessionStorage.setItem('mafia.upd', v);
+    const q = new URLSearchParams(location.search); q.set('u', v); location.replace(location.pathname + '?' + q + location.hash);
+  } catch {}
+}
+
 let parked = false;
 function render() {
   if (parked) return;
@@ -45,7 +56,7 @@ function vWait() {
 const N = (n, one, many) => n === 1 ? `1 ${one}` : `${n} ${n === 0 || (n % 100 > 0 && n % 100 < 20) ? '' : 'de '}${many}`;
 function vRoom() {
   const k = keyOf(S), mine = S.pl.find(p => p.id === me.id);
-  if (k !== lastKey) { taleOff = 0; if (lastKey) Sound.all(); lastKey = k; showRole = false; }
+  if (k !== lastKey) { taleOff = 0; if (lastKey) { Sound.all(); update(); } lastKey = k; showRole = false; }
   if (!mine) {
     setHead('Camera ' + ses.code, 'night');
     if ((S.kick[me.id] ?? -1) >= out.jc) return `<p class="lead">Nu mai ești în camera asta de pe telefonul ăsta.</p>${btn('rejoin', 'Intră din nou')}${btn('drop', 'Înapoi la început', 'wide')}`;
@@ -199,7 +210,7 @@ async function selftest() { // ?test=1 verifică serverele de mesaje
 (async () => {
   if (new URLSearchParams(location.search).has('test')) return selftest();
   if (!window.crypto?.subtle) { $('#app').innerHTML = '<p class="lead">Deschide pagina prin https, într-un browser actual.</p>'; return; }
-  me = LS.get('me'); const ua = navigator.userAgent;
+  update(); me = LS.get('me'); const ua = navigator.userAgent;
   const dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Alt dispozitiv';
   if (!me?.priv) me = { id: rnd(10), name: '', ...await Crypt.pair() };
   me.dev = dev; LS.set('me', me);
