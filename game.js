@@ -20,13 +20,16 @@ const isCtrl = () => !!S && (S.host === me.id || S.nar === me.id);
 const hp = id => H.players.find(p => p.id === id);
 const suggested = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4;
 function newHost(code) {
-  return { v: 0, code, gid: 1, phase: 'lobby', cfg: { killers: 1, police: 1, doctors: 1, nar: 'random', nv: 4 },
+  return { v: 0, code, gid: 1, phase: 'lobby', cfg: { killers: 1, police: 1, doctors: 1, nar: 'random', nv: 5 },
     players: [{ id: me.id, name: me.name, dev: me.dev, pub: me.pub, jc: 0 }], pend: [], kick: {}, q: {}, cq: {} };
 }
-function upgrade() { // camerele făcute când se alegea și se vota pe telefon
-  const c = H.cfg, old = c.nv; if (old === 4) return; // de la 3 la 4 camera și jocul început rămân neatinse
-  H.cfg = { killers: c.touched ? c.killers : 1, police: c.police, doctors: c.doctors, nar: c.nar === 'host' ? 'host' : 'random', nv: 4 };
-  if (old !== 3) toLobby();
+function upgrade() { // camere începute cu versiuni mai vechi: de acum 1 killer, 1 polițist, 1 medic
+  const c = H.cfg, old = c.nv; if (old === 5) return;
+  H.cfg = { killers: 1, police: 1, doctors: 1, nar: c.nar === 'host' ? 'host' : 'random', nv: 5 };
+  if (!(old >= 3)) return toLobby(); // pe atunci se alegea și se vota pe telefon
+  // Tura începută rămâne cum e. Dacă rolurile abia s-au împărțit după setările vechi, le împarte din nou.
+  const n = r => H.players.filter(p => p.role === r).length, just = Date.now() - H.v < 15000 && H.players.filter(p => p.done).length < H.players.length / 2;
+  if (H.phase === 'roles' && just && (n('killer') !== 1 || n('police') !== 1 || n('doctor') !== 1)) { toLobby(); startGame(); }
 }
 function cfgState() {
   const c = H.cfg, active = H.players.length - 1, citizens = active - c.killers - c.police - c.doctors;
