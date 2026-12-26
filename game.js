@@ -20,17 +20,20 @@ const isCtrl = () => !!S && (S.host === me.id || S.nar === me.id);
 const hp = id => H.players.find(p => p.id === id);
 const suggested = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4;
 function newHost(code) {
-  return { v: 0, code, gid: 1, phase: 'lobby', cfg: { killers: 1, police: 1, doctors: 1, nar: 'random', nv: 5 },
+  return { v: 0, code, gid: 1, phase: 'lobby', cfg: { killers: 1, police: 1, doctors: 1, nar: 'random', nv: 6 }, // nar: „random” sau id-ul povestitorului ales de gazdă
     players: [{ id: me.id, name: me.name, dev: me.dev, pub: me.pub, jc: 0 }], pend: [], kick: {}, q: {}, cq: {} };
 }
 function upgrade() { // camere începute cu versiuni mai vechi: de acum 1 killer, 1 polițist, 1 medic
-  const c = H.cfg, old = c.nv; if (old === 5) return;
-  H.cfg = { killers: 1, police: 1, doctors: 1, nar: c.nar === 'host' ? 'host' : 'random', nv: 5 };
+  const c = H.cfg, old = c.nv, nar = c.nar === 'host' ? me.id : 'random'; if (old === 6) return;
+  if (old === 5) { H.cfg = { ...c, nar, nv: 6 }; return; }
+  H.cfg = { killers: 1, police: 1, doctors: 1, nar, nv: 6 };
   if (!(old >= 3)) return toLobby(); // pe atunci se alegea și se vota pe telefon
   // Tura începută rămâne cum e. Dacă rolurile abia s-au împărțit după setările vechi, le împarte din nou.
   const n = r => H.players.filter(p => p.role === r).length, just = Date.now() - H.v < 15000 && H.players.filter(p => p.done).length < H.players.length / 2;
   if (H.phase === 'roles' && just && (n('killer') !== 1 || n('police') !== 1 || n('doctor') !== 1)) { toLobby(); startGame(); }
 }
+const nextNar = () => candidates().find(p => p.id === H.cfg.nar); // cel ales, dacă mai e aici; altfel se trage la sorți
+const candidates = () => H.players.filter(p => !p.gone).concat(H.pend);
 function cfgState() {
   const c = H.cfg, active = H.players.length - 1, citizens = active - c.killers - c.police - c.doctors;
   let err = '';
@@ -41,7 +44,7 @@ function cfgState() {
 }
 function startGame() { // telefoanele doar împart rolurile; restul se joacă cu voce tare
   if (H.phase !== 'lobby' || cfgState().err) return;
-  const c = H.cfg, ps = H.players, nar = c.nar === 'host' ? hp(me.id) : ps[randInt(ps.length)], pool = ps.filter(p => p !== nar);
+  const c = H.cfg, ps = H.players, nar = hp(c.nar) || ps[randInt(ps.length)], pool = ps.filter(p => p !== nar);
   const deck = [...Array(c.killers).fill('killer'), ...Array(c.police).fill('police'), ...Array(c.doctors).fill('doctor')];
   while (deck.length < pool.length) deck.push('citizen');
   nar.role = 'narrator'; shuffle(deck); pool.forEach((p, i) => p.role = deck[i]);
@@ -65,7 +68,7 @@ function kickOut(id) { const p = hp(id) || H.pend.find(x => x.id === id); if (!p
 function moveSeat(oldId, newId) { // același jucător, alt telefon
   const p = hp(oldId), n = H.pend.find(x => x.id === newId); if (!p || !n || oldId === me.id) return;
   H.kick[oldId] = p.jc; Net.drop('r/' + oldId); delete sentR[oldId];
-  Object.assign(p, { id: n.id, pub: n.pub, dev: n.dev, jc: n.jc, gone: false }); H.pend = H.pend.filter(x => x !== n);
+  Object.assign(p, { id: n.id, pub: n.pub, dev: n.dev, jc: n.jc, gone: false }); H.pend = H.pend.filter(x => x !== n); if (H.cfg.nar === oldId) H.cfg.nar = newId;
 }
 function fromPlayer(id, m, x) {
   if ((H.kick[id] ?? -1) >= m.jc) return;

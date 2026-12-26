@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let showRole = false, setOpen = false, lastKey = '', solo = null, qr = { code: '', svg: '' };
+let showRole = false, setOpen = false, narOpen = false, lastKey = '', solo = null, qr = { code: '', svg: '' };
 const roleTag = r => `<span class="r-${r}">${ROLES[r].t}</span>`;
 const btn = (a, label, cls = 'main', extra = '') => `<button class="${cls}" data-a="${a}" ${extra}>${label}</button>`;
 
@@ -68,15 +68,17 @@ function vRoom() {
 function vLobby() {
   setHead(isHost() ? 'Camera ta' : 'Camera ' + ses.code, 'night');
   const list = `<h2>${N(S.pl.length, 'jucător', 'jucători')}</h2>${town()}`, luck = 'Povestitorul se trage la sorți.';
-  if (!isHost()) return `<p class="lead">Ești înăuntru, ${esc(nameOf(me.id))}. Așteptăm să pornească gazda.</p><p class="hint">${S.cfg.nar === 'host' ? `Povestitor: ${esc(nameOf(S.host))}.` : luck}</p>${list}`;
+  if (!isHost()) return `<p class="lead">Ești înăuntru, ${esc(nameOf(me.id))}. Așteptăm să pornească gazda.</p><p class="hint">${S.pl.some(p => p.id === S.cfg.nar) ? `Povestitor: ${esc(nameOf(S.cfg.nar))}.` : luck}</p>${list}`;
   const c = H.cfg, st = cfgState(), step = (key, label, small) => `<div class="row"><span>${label}<small>${small}</small></span><span class="step"><button data-a="cfg" data-k="${key}" data-d="-1" aria-label="Mai puțini: ${label}">−</button><b>${c[key]}</b><button data-a="cfg" data-k="${key}" data-d="1" aria-label="Mai mulți: ${label}">+</button></span></div>`;
-  const seg = (v, l) => `<button data-a="nar" data-v="${v}" aria-pressed="${c.nar === v}">${l}</button>`;
   const roles = [N(c.killers, 'killer', 'killeri'), c.police && N(c.police, 'polițist', 'polițiști'), c.doctors && N(c.doctors, 'medic', 'medici'), st.citizens > 0 && N(st.citizens, 'cetățean', 'cetățeni')].filter(Boolean).join(', ');
   return `<div class="room"><div class="qr">${qrFor(ses.code)}</div><div>Cod<b>${ses.code}</b><span class="hint">Scanați cu camera sau deschideți linkul.</span></div></div>
   ${btn('share', 'Trimite linkul', 'wide')}${list}
-  ${btn('start', 'Împarte rolurile', 'main', st.err ? 'disabled' : '')}${st.err ? `<p class="err">${st.err}</p>` : `<p>${roles}. ${c.nar === 'host' ? 'Tu ești povestitorul.' : luck}</p>${suggested(st.active) > c.killers ? `<p class="hint">Sunteți mulți. Dacă vreți ${suggested(st.active)} killeri, apasă „Schimbă rolurile”.</p>` : ''}`}
-  ${btn('setup', setOpen ? 'Ascunde setările' : 'Schimbă rolurile', 'ghost', `aria-expanded="${setOpen}"`)}${setOpen ? `${step('killers', 'Killeri', 'Elimină câte un jucător noaptea')}${step('police', 'Polițiști', 'Verifică identitatea jucătorilor')}${step('doctors', 'Medici', 'Salvează un jucător pe noapte')}
-  <h2>Povestitor</h2><div class="seg">${seg('random', 'La sorți')}${seg('host', 'Eu')}</div>` : ''}`;
+  ${btn('start', 'Împarte rolurile', 'main', st.err ? 'disabled' : '')}${st.err ? `<p class="err">${st.err}</p>` : `<p>${roles}.</p>${suggested(st.active) > c.killers ? `<p class="hint">Sunteți mulți. Dacă vreți ${suggested(st.active)} killeri, apasă „Schimbă rolurile”.</p>` : ''}`}
+  ${narPick('Povestitor')}${btn('setup', setOpen ? 'Ascunde setările' : 'Schimbă rolurile', 'ghost', `aria-expanded="${setOpen}"`)}${setOpen ? `${step('killers', 'Killeri', 'Elimină câte un jucător noaptea')}${step('police', 'Polițiști', 'Verifică identitatea jucătorilor')}${step('doctors', 'Medici', 'Salvează un jucător pe noapte')}` : ''}`;
+}
+function narPick(title) { // gazda alege povestitorul dintre cei intrați, și în timpul unui joc
+  const n = nextNar(), who = p => p.id === me.id ? `Eu (${esc(p.name)})` : esc(p.name), one = (v, l, on) => `<button data-a="nar" data-v="${esc(v)}" aria-pressed="${on}">${l}</button>`;
+  return `<div class="pick"><p>${title}: <b>${n ? who(n) : 'la sorți'}</b></p>${btn('narOpen', narOpen ? 'Închide lista' : 'Alege povestitorul', 'wide', `aria-expanded="${narOpen}"`)}${narOpen ? `<div class="seg">${one('random', 'La sorți', !n)}${candidates().map(p => one(p.id, who(p), p === n)).join('')}</div>` : ''}</div>`;
 }
 function secret() {
   if (!R || R.gid !== S.gid) return '<div class="card"><p>Se aduce cardul tău…</p></div>';
@@ -104,7 +106,7 @@ function vNarrator() {
   }
   return guide(gd, gdCfg(), who, S.pl.filter(p => R.all[p.id] === 'killer').map(p => `<b>${esc(p.n)}</b>`).join(' sau ')) + guideNext(gd, gdCfg(), false) + (gd.o ? '' : all + peek) + bar();
 }
-const bar = () => `<hr>${btn('again', 'Joc nou, alte roluri', gd?.o && S.nar === me.id ? 'main' : 'wide')}${isHost() ? btn('toroom', 'Înapoi în cameră', 'ghost') + vPending() : ''}`;
+const bar = () => `<hr>${btn('again', 'Joc nou, alte roluri', gd?.o && S.nar === me.id ? 'main' : 'wide')}${isHost() ? narPick('Povestitor la jocul următor') + btn('toroom', 'Înapoi în cameră', 'ghost') + vPending() : ''}`;
 function vPending() {
   if (!H.pend.length) return '';
   return `<h2>Așteaptă să intre</h2><ul class="list">${H.pend.map(n => { const opts = H.players.filter(p => p.id !== me.id).sort((a, b) => (b.name.toLowerCase() === n.name.toLowerCase()) - (a.name.toLowerCase() === n.name.toLowerCase())); return `<li><b>${esc(n.name)}</b> (${esc(n.dev)}) intră la jocul următor. Dacă juca deja de pe alt telefon, mută-i locul:<div class="two">${opts.map(p => btn('move', 'Este ' + esc(p.name), '', `data-id="${esc(p.id)}" data-n="${esc(n.id)}"`)).join('')}</div></li>`; }).join('')}</ul>`;
@@ -153,7 +155,7 @@ const act = {
   async share() { const url = linkFor(ses.code), t = `Intră la Mafia, camera ${ses.code}:`; if (navigator.share) { try { await navigator.share({ title: 'Mafia', text: t, url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); const b = $('[data-a=share]'); if (b) b.textContent = 'Link copiat'; } catch { prompt('Copiază linkul:', url); } },
   setup() { setOpen = !setOpen; render(); }, start: () => { startGame(); scrollTo(0, 0); },
   cfg(el) { const k = el.dataset.k, c = H.cfg; c[k] = Math.max(k === 'killers' ? 1 : 0, Math.min(10, c[k] + +el.dataset.d)); commit(); },
-  nar(el) { H.cfg.nar = el.dataset.v; commit(); },
+  narOpen() { narOpen = !narOpen; render(); }, nar(el) { H.cfg.nar = el.dataset.v; narOpen = false; commit(); },
   kick(el) { const p = hp(el.dataset.id); if (p && confirm(`Scoți din cameră: ${p.name}?`)) { kickOut(p.id); commit(); } },
   move(el) { moveSeat(el.dataset.id, el.dataset.n); commit(); },
   peek() { showRole = !showRole; render(); }, seen() { showRole = false; seen(); },
